@@ -523,6 +523,26 @@ h1 em {
   border-color: var(--blue-series);
   border-top-style: dashed;
 }
+.legend-line.style-dots {
+  border-top: 0;
+}
+.legend-line.style-dots::after,
+.legend-line.style-both::after {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 6px;
+  border: 1.5px solid var(--primary);
+  border-radius: 50%;
+  background: var(--background);
+  margin: -4px auto 0;
+}
+.legend-line.style-dots::after {
+  margin-top: 0;
+}
+.legend-line.reference::after {
+  border-color: var(--blue-series);
+}
 .legend-band {
   width: 13px;
   height: 9px;
@@ -654,6 +674,29 @@ td:first-child {
   gap: 8px;
   margin: 15px 0;
   font-size: 10px;
+}
+.line-style-options {
+  display: grid;
+  gap: 8px;
+}
+.line-style-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  cursor: pointer;
+}
+.settings .line-style-options input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+.line-style-note {
+  margin: 12px 0 0;
+  font-size: 9px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
 }
 .setting-row label {
   display: flex;

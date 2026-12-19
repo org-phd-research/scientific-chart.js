@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ChartInstance } from "./chart-engine";
+import { lineStyleOptions, type LineStyle } from "./line-style";
 import {
   COLORS,
   field,
@@ -14,6 +15,7 @@ import {
 } from "./data";
 export type PlotProps = {
   dark: boolean;
+  lineStyle: LineStyle;
   mode: PlotMode;
   points: Point[];
   log: boolean;
@@ -133,8 +135,7 @@ export function Plot(p: PlotProps) {
                 backgroundColor: palette.point,
                 pointBorderColor: palette.primary,
                 pointBorderWidth: 1.6,
-                pointRadius: 3,
-                pointHoverRadius: 5,
+                ...lineStyleOptions(p.lineStyle),
                 borderWidth: 2,
                 tension: 0.13,
               },
@@ -146,7 +147,10 @@ export function Plot(p: PlotProps) {
                       borderColor: palette.secondary,
                       borderDash: [6, 5],
                       borderWidth: 1.8,
-                      pointRadius: 0,
+                      backgroundColor: palette.point,
+                      pointBorderColor: palette.secondary,
+                      pointBorderWidth: 1.6,
+                      ...lineStyleOptions(p.lineStyle),
                     },
                   ]
                 : []),
@@ -296,7 +300,7 @@ export function Plot(p: PlotProps) {
       disposed = true;
       cleanup();
     };
-  }, [p.mode, p.points, p.log, p.errors, p.band, p.comparison, p.reset, p.dark]);
+  }, [p.mode, p.points, p.log, p.errors, p.band, p.comparison, p.reset, p.dark, p.lineStyle]);
   return (
     <canvas
       ref={canvas}

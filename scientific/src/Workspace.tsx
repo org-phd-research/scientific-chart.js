@@ -37,6 +37,7 @@ import { Plot } from "./Plot";
 import { convergence, parseCSV, scientific, type PlotMode, type Point } from "./data";
 import { figureSVG, downloadBlob, exportPNG } from "./export";
 import { readDarkTheme, saveDarkTheme } from "./theme";
+import type { LineStyle } from "./line-style";
 function MathLabel({ value }: { value: string }) {
   return (
     <span
@@ -123,6 +124,7 @@ export function Workspace() {
     return () => document.documentElement.classList.remove("dark");
   }, [dark]);
   const [mode, setMode] = useState<PlotMode>("convergence"),
+    [lineStyle, setLineStyle] = useState<LineStyle>("both"),
     [points, setPoints] = useState<Point[]>(convergence),
     [log, setLog] = useState(true),
     [errors, setErrors] = useState(true),
@@ -150,7 +152,7 @@ export function Workspace() {
     setMessage("");
   };
   const figure = () =>
-    figureSVG({ mode, points, log, errors, band, comparison, xLabel, yLabel, title: titles[mode] });
+    figureSVG({ mode, lineStyle, points, log, errors, band, comparison, xLabel, yLabel, title: titles[mode] });
   const exportFigure = async (format: "svg" | "png") => {
     try {
       setBusy(true);
@@ -374,6 +376,7 @@ export function Workspace() {
                 </div>
                 <div className="canvas-wrap">
                   <Plot
+                    lineStyle={lineStyle}
                     dark={dark}
                     mode={mode}
                     points={points}
@@ -396,12 +399,12 @@ export function Workspace() {
               {mode === "convergence" ? (
                 <div className="plot-legend">
                   <span>
-                    <i className="legend-line" />
+                    <i className={`legend-line style-${lineStyle}`} />
                     Conjugate gradient
                   </span>
                   {comparison && (
                     <span>
-                      <i className="legend-line reference" />
+                      <i className={`legend-line reference style-${lineStyle}`} />
                       Reference solver
                     </span>
                   )}
@@ -493,6 +496,7 @@ export function Workspace() {
                         engine: "rdaia/Chart.js",
                         version: engineVersion,
                         type: mode,
+                        ...(mode === "convergence" ? { lineStyle } : {}),
                         scales: { y: mode === "convergence" && log ? "logarithmic" : "linear" },
                         uncertainty: { bars: errors, band },
                         labels: { x: xLabel, y: yLabel },
@@ -509,6 +513,30 @@ export function Workspace() {
                 <Settings2 size={16} />
                 Plot settings
               </h3>
+              {mode === "convergence" && (
+                <section>
+                  <h4>LINE STYLE</h4>
+                  <div className="line-style-options" role="radiogroup" aria-label="Line plot style">
+                    {([
+                      ["both", "Lines + dots"],
+                      ["dots", "Dots only"],
+                      ["lines", "Lines only"],
+                    ] as const).map(([value, label]) => (
+                      <label key={value}>
+                        <input
+                          type="radio"
+                          name="line-style"
+                          value={value}
+                          checked={lineStyle === value}
+                          onChange={() => setLineStyle(value)}
+                        />
+                        <span>{label}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <p className="line-style-note">Applies to both series and exports. Uncertainty is controlled separately below.</p>
+                </section>
+              )}
               <section>
                 <h4>AXES & SCALE</h4>
                 <div className="setting-row">

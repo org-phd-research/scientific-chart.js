@@ -10,7 +10,9 @@ import {
   type Point,
   type PlotMode,
 } from "./data";
+import { lineStyleOptions, type LineStyle } from "./line-style";
 export type FigureOptions = {
+  lineStyle?: LineStyle;
   mode: PlotMode;
   points: Point[];
   log: boolean;
@@ -59,6 +61,7 @@ export function figureSVG(o: FigureOptions): string {
   }
   s += '<g clip-path="url(#plot)">';
   if (o.mode === "convergence") {
+    const style = lineStyleOptions(o.lineStyle ?? "both");
     const path = (pts: Point[]) =>
       pts.map((p, i) => `${i ? "L" : "M"}${X(p.x)},${Y(p.y)}`).join(" ");
     if (o.band)
@@ -67,13 +70,21 @@ export function figureSVG(o: FigureOptions): string {
         .reverse()
         .map((p) => `L${X(p.x)},${Y(p.y - p.error)}`)
         .join(" ")}Z" fill="${COLORS.band}"/>`;
-    if (o.comparison)
-      s += `<path d="${path(o.points.map((p) => ({ ...p, y: Math.exp(-p.x * 0.023) })))}" fill="none" stroke="${COLORS.secondary}" stroke-width="2" stroke-dasharray="7 5"/>`;
-    s += `<path d="${path(o.points)}" fill="none" stroke="${COLORS.primary}" stroke-width="2.5"/>`;
+    if (o.comparison) {
+      const comparisonPoints = o.points.map((p) => ({ ...p, y: Math.exp(-p.x * 0.023) }));
+      if (style.showLine)
+        s += `<path d="${path(comparisonPoints)}" fill="none" stroke="${COLORS.secondary}" stroke-width="2" stroke-dasharray="7 5"/>`;
+      if (style.pointRadius)
+        for (const p of comparisonPoints)
+          s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3" fill="white" stroke="${COLORS.secondary}" stroke-width="1.5"/>`;
+    }
+    if (style.showLine)
+      s += `<path d="${path(o.points)}" fill="none" stroke="${COLORS.primary}" stroke-width="2.5"/>`;
     for (const p of o.points) {
       if (o.errors)
         s += `<path d="M${X(p.x)},${Y(p.y + p.error)}V${Y(p.y - p.error)} M${X(p.x) - 4},${Y(p.y + p.error)}h8 M${X(p.x) - 4},${Y(p.y - p.error)}h8" stroke="${COLORS.primary}"/>`;
-      s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3" fill="white" stroke="${COLORS.primary}" stroke-width="1.5"/>`;
+      if (style.pointRadius)
+        s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3" fill="white" stroke="${COLORS.primary}" stroke-width="1.5"/>`;
     }
   } else {
     field.forEach((v, i) => {
