@@ -22,17 +22,17 @@
 }
 :root {
   --background: oklch(1 0 0);
-  --foreground: oklch(0.29 0.018 155);
-  --primary: oklch(0.55 0.07 159);
+  --foreground: oklch(0.29 0.018 var(--theme-hue, 155));
+  --primary: oklch(0.55 0.07 var(--theme-hue, 159));
   --primary-foreground: oklch(1 0 0);
   --popover: oklch(1 0 0);
-  --accent: oklch(0.955 0.014 155);
-  --muted: oklch(0.977 0.004 150);
-  --muted-foreground: oklch(0.57 0.018 155);
-  --border: oklch(0.913 0.008 150);
-  --sidebar-bg: oklch(0.98 0.005 150);
-  --page-bg: oklch(0.987 0.003 110);
-  --soft-green: oklch(0.935 0.03 155);
+  --accent: oklch(0.955 0.014 var(--theme-hue, 155));
+  --muted: oklch(0.977 0.004 var(--theme-hue, 150));
+  --muted-foreground: oklch(0.57 0.018 var(--theme-hue, 155));
+  --border: oklch(0.913 0.008 var(--theme-hue, 150));
+  --sidebar-bg: oklch(0.98 0.005 var(--theme-hue, 150));
+  --page-bg: oklch(0.987 0.003 var(--theme-hue, 110));
+  --soft-green: oklch(0.935 0.03 var(--theme-hue, 155));
   --blue-series: oklch(0.72 0.05 258);
   --radius: 0.5rem;
   --font-sans: Arial, Helvetica, sans-serif;
@@ -1177,6 +1177,9 @@ td:first-child {
   .topbar-right {
     gap: 8px;
   }
+  .topbar { gap: 10px; }
+  .breadcrumb { gap: 6px; font-size: 10px; min-width: 0; }
+  .breadcrumb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   main {
     padding: 24px 14px 12px;
   }
@@ -1338,18 +1341,18 @@ td:first-child {
 
 .dark {
   color-scheme: dark;
-  --background: oklch(0.235 0.016 155);
-  --foreground: oklch(0.92 0.009 150);
-  --primary: oklch(0.76 0.075 159);
-  --primary-foreground: oklch(0.22 0.025 155);
-  --popover: oklch(0.26 0.018 155);
-  --accent: oklch(0.29 0.027 155);
-  --muted: oklch(0.215 0.015 155);
-  --muted-foreground: oklch(0.71 0.022 155);
-  --border: oklch(0.335 0.02 155);
-  --sidebar-bg: oklch(0.205 0.018 155);
-  --page-bg: oklch(0.18 0.015 155);
-  --soft-green: oklch(0.32 0.045 155);
+  --background: oklch(0.235 0.016 var(--theme-hue, 155));
+  --foreground: oklch(0.92 0.009 var(--theme-hue, 150));
+  --primary: oklch(0.76 0.075 var(--theme-hue, 159));
+  --primary-foreground: oklch(0.22 0.025 var(--theme-hue, 155));
+  --popover: oklch(0.26 0.018 var(--theme-hue, 155));
+  --accent: oklch(0.29 0.027 var(--theme-hue, 155));
+  --muted: oklch(0.215 0.015 var(--theme-hue, 155));
+  --muted-foreground: oklch(0.71 0.022 var(--theme-hue, 155));
+  --border: oklch(0.335 0.02 var(--theme-hue, 155));
+  --sidebar-bg: oklch(0.205 0.018 var(--theme-hue, 155));
+  --page-bg: oklch(0.18 0.015 var(--theme-hue, 155));
+  --soft-green: oklch(0.32 0.045 var(--theme-hue, 155));
   --blue-series: oklch(0.77 0.065 258);
 }
 .theme-toggle {
@@ -1370,4 +1373,37 @@ td:first-child {
 .dark .workspace-dialog textarea {
   background: var(--background);
   color: var(--foreground);
+}
+
+/* Workspace palettes do not override scientific data-series colors. */
+:root[data-theme-color="blue"] { --theme-hue: 255; }
+:root[data-theme-color="red"] { --theme-hue: 25; }
+:root[data-theme-color="yellow"] { --theme-hue: 90; }
+:root[data-theme-color="purple"] { --theme-hue: 300; }
+:root[data-theme-color="magenta"] { --theme-hue: 345; }
+.theme-color-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 31px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.theme-color-toggle:hover { background: var(--accent); }
+.theme-color-name { text-transform: capitalize; }
+.theme-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; border: 1px solid color-mix(in oklch, currentColor 20%, transparent); }
+.swatch-green { background: oklch(0.65 0.10 159); }
+.swatch-blue { background: oklch(0.65 0.15 255); }
+.swatch-red { background: oklch(0.65 0.18 25); }
+.swatch-yellow { background: oklch(0.82 0.15 90); }
+.swatch-purple { background: oklch(0.65 0.16 300); }
+.swatch-magenta { background: oklch(0.65 0.18 345); }
+.theme-color-option { gap: 8px; font-size: 12px; }
+@media (max-width: 900px) {
+  .topbar-right span.theme-swatch { display: inline-block; }
 }

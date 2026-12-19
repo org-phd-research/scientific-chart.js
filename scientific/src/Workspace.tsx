@@ -30,12 +30,14 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
 } from "./ui/dropdown-menu";
 import { Switch } from "./ui/switch";
 import { Plot } from "./Plot";
 import { parseCSV, scientific, type PlotMode } from "./data";
 import { figureSVG, downloadBlob, exportPNG } from "./export";
-import { readDarkTheme, saveDarkTheme } from "./theme";
+import { readDarkTheme, saveDarkTheme, readThemeColor, saveThemeColor, isThemeColor, THEME_COLORS, type ThemeColor } from "./theme";
 import type { LineStyle } from "./line-style";
 import { MARKERS, markerSVG, type MarkerShape } from "./marker";
 import { createSeries, initialSeries, updateSeries, type DataSeries } from "./series";
@@ -115,9 +117,20 @@ function MiniPlot({ mode }: { mode: PlotMode }) {
 }
 export function Workspace() {
   const [dark, setDark] = useState(false);
+  const [themeColor, setThemeColor] = useState<ThemeColor>("green");
   useEffect(() => {
     setDark(readDarkTheme());
+    setThemeColor(readThemeColor());
   }, []);
+  useEffect(() => {
+    document.documentElement.dataset["themeColor"] = themeColor;
+    return () => { delete document.documentElement.dataset["themeColor"]; };
+  }, [themeColor]);
+  const changeThemeColor = (value: string) => {
+    if (!isThemeColor(value)) return;
+    setThemeColor(value);
+    saveThemeColor(value);
+  };
   const toggleTheme = () => {
     const nextDark = !dark;
     setDark(nextDark);
@@ -298,6 +311,25 @@ export function Workspace() {
             <span>Scientific plots</span>
           </div>
           <div className="topbar-right">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="theme-color-toggle" aria-label={`Theme color: ${themeColor}`}>
+                  <span className={`theme-swatch swatch-${themeColor}`} aria-hidden="true" />
+                  <span className="theme-color-name">{themeColor}</span>
+                  <ChevronDown size={13} />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" aria-label="Theme color">
+                <DropdownMenuRadioGroup value={themeColor} onValueChange={changeThemeColor}>
+                  {THEME_COLORS.map((color) => (
+                    <DropdownMenuRadioItem key={color} value={color} className="theme-color-option">
+                      <span className={`theme-swatch swatch-${color}`} aria-hidden="true" />
+                      {color.charAt(0).toUpperCase() + color.slice(1)}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <button
               className="theme-toggle"
               aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
