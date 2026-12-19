@@ -3,7 +3,6 @@ import {
   Activity,
   ArrowUpRight,
   BookOpen,
-  Check,
   ChevronDown,
   ChevronRight,
   Code2,
@@ -34,11 +33,12 @@ import {
 } from "./ui/dropdown-menu";
 import { Switch } from "./ui/switch";
 import { Plot } from "./Plot";
-import { convergence, parseCSV, scientific, type PlotMode, type Point } from "./data";
+import { parseCSV, scientific, type PlotMode } from "./data";
 import { figureSVG, downloadBlob, exportPNG } from "./export";
 import { readDarkTheme, saveDarkTheme } from "./theme";
 import type { LineStyle } from "./line-style";
 import { MARKERS, markerSVG, type MarkerShape } from "./marker";
+import { createSeries, initialSeries, updateSeries, type DataSeries } from "./series";
 function MarkerPreview({ shape, filled }: { shape: MarkerShape; filled: boolean }) {
   return <svg className="marker-preview" viewBox="-6 -6 12 12" aria-hidden="true" dangerouslySetInnerHTML={{ __html: markerSVG(shape, filled, 0, 0, "currentColor", "var(--background)") }} />;
 }
@@ -128,14 +128,12 @@ export function Workspace() {
     return () => document.documentElement.classList.remove("dark");
   }, [dark]);
   const [mode, setMode] = useState<PlotMode>("convergence"),
-    [lineStyle, setLineStyle] = useState<LineStyle>("both"),
-    [markerShape, setMarkerShape] = useState<MarkerShape>("circle"),
-    [markerFilled, setMarkerFilled] = useState(false),
-    [points, setPoints] = useState<Point[]>(convergence),
+    [series, setSeries] = useState<DataSeries[]>(initialSeries),
+    [activeId, setActiveId] = useState("conjugate"),
+    [importMode, setImportMode] = useState<"add" | "replace">("add"),
+    [importName, setImportName] = useState(""),
+    [importFilename, setImportFilename] = useState("imported.csv"),
     [log, setLog] = useState(true),
-    [errors, setErrors] = useState(true),
-    [band, setBand] = useState(true),
-    [comparison, setComparison] = useState(true),
     [xLabel, setXLabel] = useState("k"),
     [yLabel, setYLabel] = useState("\\lVert r_k \\rVert_2"),
     [reset, setReset] = useState(0),
@@ -147,8 +145,15 @@ export function Workspace() {
       "x,y,error\n0,1,0.1\n10,0.65,0.08\n20,0.35,0.04\n30,0.12,0.02\n40,0.03,0.005",
     ),
     [message, setMessage] = useState(""),
-    [busy, setBusy] = useState(false),
-    [filename, setFilename] = useState("convergence.csv");
+    [busy, setBusy] = useState(false);
+  const active = series.find((item) => item.id === activeId) ?? series[0]!;
+  const { points, filename, lineStyle, markerShape, markerFilled, errors, band } = active;
+  const editActive = (patch: Partial<Omit<DataSeries, "id">>) => setSeries((items) => updateSeries(items, active.id, patch));
+  const setLineStyle = (value: LineStyle) => editActive({ lineStyle: value });
+  const setMarkerShape = (value: MarkerShape) => editActive({ markerShape: value });
+  const setMarkerFilled = (value: boolean) => editActive({ markerFilled: value });
+  const setErrors = (value: boolean) => editActive({ errors: value });
+  const setBand = (value: boolean) => editActive({ band: value });
   const file = useRef<HTMLInputElement>(null);
   const select = (m: PlotMode) => {
     setMode(m);
@@ -158,7 +163,7 @@ export function Workspace() {
     setMessage("");
   };
   const figure = () =>
-    figureSVG({ mode, lineStyle, markerShape, markerFilled, points, log, errors, band, comparison, xLabel, yLabel, title: titles[mode] });
+    figureSVG({ mode, series, points, log, errors, band, comparison: false, xLabel, yLabel, title: titles[mode] });
   const exportFigure = async (format: "svg" | "png") => {
     try {
       setBusy(true);
@@ -177,12 +182,18 @@ export function Workspace() {
       const rows = parseCSV(value);
       if (log && rows.some((p) => p.y <= 0))
         throw new Error("Turn off the logarithmic Y axis before importing non-positive values.");
-      setPoints(rows);
-      setFilename(name);
+      if (importMode === "replace") {
+        editActive({ points: rows, filename: name, name: importName.trim() || active.name });
+      } else {
+        const id = crypto.randomUUID();
+        const item = createSeries(id, importName.trim() || name.replace(/\.csv$/i, ""), rows, name, series.length);
+        setSeries((items) => [...items, item]);
+        setActiveId(id);
+      }
+      setImportName("");
       setMode("convergence");
       setXLabel("x");
       setYLabel("y");
-      setComparison(false);
       setModal(null);
       setReset((v) => v + 1);
       setMessage(`Imported ${rows.length} data points. Your file stays in this browser session.`);
@@ -237,6 +248,8 @@ export function Workspace() {
           <button
             aria-label="Import a new dataset"
             onClick={() => {
+              setImportMode("add");
+              setImportName("");
               setMessage("");
               setModal("import");
             }}
@@ -315,6 +328,8 @@ export function Workspace() {
             <button
               className="button secondary"
               onClick={() => {
+                setImportMode("add");
+                setImportName("");
                 setMessage("");
                 setModal("import");
               }}
@@ -362,7 +377,7 @@ export function Workspace() {
                       SVG · editable vector
                     </DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => void exportFigure("png")}>
-                      PNG · 3000 × 1950
+                      PNG · high resolution
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -382,16 +397,10 @@ export function Workspace() {
                 </div>
                 <div className="canvas-wrap">
                   <Plot
-                    lineStyle={lineStyle}
-                    markerShape={markerShape}
-                    markerFilled={markerFilled}
+                    series={series}
                     dark={dark}
                     mode={mode}
-                    points={points}
                     log={log}
-                    errors={errors}
-                    band={band}
-                    comparison={comparison}
                     reset={reset}
                     onReady={(version) => {
                       setEngineVersion(version);
@@ -406,28 +415,17 @@ export function Workspace() {
               </div>
               {mode === "convergence" ? (
                 <div className="plot-legend">
-                  <span>
-                    <span className="series-symbol">
-                      {lineStyle !== "dots" && <i className="legend-line" />}
-                      {lineStyle !== "lines" && <MarkerPreview shape={markerShape} filled={markerFilled} />}
-                    </span>
-                    Conjugate gradient
-                  </span>
-                  {comparison && (
-                    <span>
-                      <span className="series-symbol reference">
-                        {lineStyle !== "dots" && <i className="legend-line reference" />}
-                        {lineStyle !== "lines" && <MarkerPreview shape={markerShape} filled={markerFilled} />}
+                  {series.filter((item) => item.visible).map((item) => (
+                    <span key={item.id}>
+                      <span className="series-symbol" style={{ color: item.color }}>
+                        {item.lineStyle !== "dots" && <i className="legend-line" style={{ borderColor: item.color, borderTopStyle: item.dashed ? "dashed" : "solid" }} />}
+                        {item.lineStyle !== "lines" && <MarkerPreview shape={item.markerShape} filled={item.markerFilled} />}
                       </span>
-                      Reference solver
+                      {item.name}
+                      {item.band && <span> (±1σ)</span>}
                     </span>
-                  )}
-                  {band && (
-                    <span>
-                      <i className="legend-band" />
-                      ±1σ uncertainty
-                    </span>
-                  )}
+                  ))}
+                  {!series.some((item) => item.visible) && <span>No visible series. Enable a series in Plot settings.</span>}
                 </div>
               ) : (
                 <div className="colorbar">
@@ -464,7 +462,7 @@ export function Workspace() {
                       Configuration
                     </button>
                   </div>
-                  <span>{mode === "convergence" ? `${points.length} points` : "50 × 50 grid"}</span>
+                  <span>{mode === "convergence" ? `${active.name} · ${points.length} points` : "50 × 50 grid"}</span>
                 </div>
                 {tab === "data" ? (
                   mode === "convergence" ? (
@@ -510,7 +508,7 @@ export function Workspace() {
                         engine: "rdaia/Chart.js",
                         version: engineVersion,
                         type: mode,
-                        ...(mode === "convergence" ? { lineStyle, markerShape, markerFilled } : {}),
+                        ...(mode === "convergence" ? { series: series.map(({ points: rows, ...settings }) => ({ ...settings, samples: rows.length })) } : {}),
                         scales: { y: mode === "convergence" && log ? "logarithmic" : "linear" },
                         uncertainty: { bars: errors, band },
                         labels: { x: xLabel, y: yLabel },
@@ -529,7 +527,31 @@ export function Workspace() {
               </h3>
               {mode === "convergence" && (
                 <section>
-                  <h4>LINE STYLE</h4>
+                  <h4>DATA SERIES</h4>
+                  <div className="series-picker" role="group" aria-label="Data series">
+                    {series.map((item) => (
+                      <button key={item.id} className={item.id === active.id ? "selected" : ""} aria-pressed={item.id === active.id} onClick={() => setActiveId(item.id)}>
+                        <span className="series-dot" style={{ background: item.color }} />
+                        <span>{item.name}{!item.visible && " (hidden)"}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <button className="button secondary add-series" onClick={() => { setImportMode("add"); setImportName(""); setMessage(""); setModal("import"); }}><Plus size={14} />Add series</button>
+                  <label className="input-label" htmlFor="series-name">Series name</label>
+                  <input id="series-name" value={active.name} onChange={(e) => editActive({ name: e.target.value })} />
+                  <div className="setting-row">
+                    <label htmlFor="series-color">Series color</label>
+                    <input id="series-color" type="color" value={active.color} onChange={(e) => editActive({ color: e.target.value })} />
+                  </div>
+                  <div className="setting-row">
+                    <label htmlFor="series-visible">Show series</label>
+                    <Switch id="series-visible" checked={active.visible} onCheckedChange={(v) => editActive({ visible: v })} />
+                  </div>
+                  <button className="remove-series" disabled={series.length === 1} onClick={() => {
+                    const remaining = series.filter((item) => item.id !== active.id);
+                    if (remaining.length) { setSeries(remaining); setActiveId(remaining[0]!.id); }
+                  }}>Remove selected series</button>
+                  <h4 className="marker-heading">LINE STYLE · SELECTED SERIES</h4>
                   <div className="line-style-options" role="radiogroup" aria-label="Line plot style">
                     {([
                       ["both", "Lines + dots"],
@@ -548,7 +570,11 @@ export function Workspace() {
                       </label>
                     ))}
                   </div>
-                  <p className="line-style-note">Applies to both series and exports. Uncertainty is controlled separately below.</p>
+                  <p className="line-style-note">Applies only to the selected series, including exports.</p>
+                  <div className="setting-row">
+                    <label htmlFor="dashed-line">Dashed line</label>
+                    <Switch id="dashed-line" checked={active.dashed} onCheckedChange={(v) => editActive({ dashed: v })} disabled={lineStyle === "dots"} />
+                  </div>
                   <h4 className="marker-heading">MARKER SHAPE</h4>
                   <div className="marker-options" role="radiogroup" aria-label="Marker shape">
                     {MARKERS.map(([value, label]) => (
@@ -575,7 +601,7 @@ export function Workspace() {
                     checked={log}
                     disabled={mode !== "convergence"}
                     onCheckedChange={(v) => {
-                      if (v && points.some((p) => p.y <= 0)) {
+                      if (v && series.some((item) => item.points.some((p) => p.y <= 0))) {
                         setMessage("Logarithmic axes require positive y values.");
                         return;
                       }
@@ -597,7 +623,7 @@ export function Workspace() {
                 </div>
               </section>
               <section>
-                <h4>UNCERTAINTY</h4>
+                <h4>UNCERTAINTY · SELECTED SERIES</h4>
                 <div className="setting-row">
                   <label htmlFor="error-bars">Error bars</label>
                   <Switch
@@ -617,34 +643,6 @@ export function Workspace() {
                   />
                 </div>
                 <div className="sigma-note">±1σ · supplied measurement error</div>
-              </section>
-              <section>
-                <h4>DATA SERIES</h4>
-                <div className="series-item">
-                  <span className="series-dot" />
-                  <div>
-                    <strong>
-                      {mode === "convergence" ? "Conjugate gradient" : "Gaussian field"}
-                    </strong>
-                    <small>
-                      {mode === "convergence" ? `${points.length} samples` : "2,500 samples"}
-                    </small>
-                  </div>
-                  <Check size={14} />
-                </div>
-                {mode === "convergence" && (
-                  <div className="setting-row">
-                    <label htmlFor="reference-solver">
-                      <span className="series-dot blue" />
-                      Reference solver
-                    </label>
-                    <Switch
-                      id="reference-solver"
-                      checked={comparison}
-                      onCheckedChange={setComparison}
-                    />
-                  </div>
-                )}
               </section>
               <div className="publication-note">
                 <FileChartColumn size={20} />
@@ -729,6 +727,13 @@ export function Workspace() {
           </DialogHeader>
           {modal === "import" ? (
             <>
+              <div className="import-options" role="radiogroup" aria-label="Import destination">
+                <label><input type="radio" name="import-mode" checked={importMode === "add"} onChange={() => setImportMode("add")} />Add new series</label>
+                <label><input type="radio" name="import-mode" checked={importMode === "replace"} onChange={() => setImportMode("replace")} />Replace selected series</label>
+              </div>
+              <p className="line-style-note">Selected: {active.name}. Adding a series keeps all existing data and styles.</p>
+              <label className="input-label" htmlFor="import-series-name">New series name (optional)</label>
+              <input id="import-series-name" className="import-name" value={importName} onChange={(e) => setImportName(e.target.value)} />
               <input
                 ref={file}
                 type="file"
@@ -742,7 +747,7 @@ export function Workspace() {
                       .text()
                       .then((text) => {
                         setCSV(text);
-                        setFilename(f.name);
+                        setImportFilename(f.name);
                       })
                       .catch(() => setMessage("Could not read this file."));
                 }}
@@ -764,7 +769,7 @@ export function Workspace() {
               <button
                 className="button primary"
                 onClick={() =>
-                  importData(csv, filename === "convergence.csv" ? "imported.csv" : filename)
+                  importData(csv, importFilename)
                 }
               >
                 Import dataset
@@ -780,7 +785,7 @@ export function Workspace() {
               <h4>2. Make the uncertainty visible</h4>
               <p>
                 Use logarithmic Y axes for positive values. Error bars and bands use the supplied
-                ±1σ error. Enable the reference solver only for the example comparison.
+                ±1σ error. Select a series to change its line style, markers, color, or uncertainty independently. Add CSV files as new series or replace the selected series.
               </p>
               <h4>3. Explore a field</h4>
               <p>
@@ -789,7 +794,7 @@ export function Workspace() {
               </p>
               <h4>4. Export a publication figure</h4>
               <p>
-                SVG contains editable vectors. PNG is 3000 × 1950 pixels. Exports show the full
+                SVG contains editable vectors. PNG is 3000 pixels wide, with extra height for the series legend. Exports show the full
                 data. LaTeX is typeset in the workspace; exported labels use simplified Unicode
                 text.
               </p>

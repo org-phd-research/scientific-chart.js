@@ -1,5 +1,8 @@
 # Current tasks
 
+- [x] Add multiple series with independent settings, import/add/replace, visibility and removal.
+- [x] Verify shared axes, exports, and per-series behavior in tests and the browser.
+
 - [x] Add and verify marker shapes and filled markers in plots and exports.
 
 - [x] Add and verify dots-only, lines-only, and combined line styles in plots and exports.

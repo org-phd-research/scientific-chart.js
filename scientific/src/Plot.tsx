@@ -1,30 +1,20 @@
 import { useEffect, useRef } from "react";
 import type { ChartInstance } from "./chart-engine";
-import { lineStyleOptions, type LineStyle } from "./line-style";
-import { markerOptions, type MarkerShape } from "./marker";
+import { seriesBounds, seriesDatasets, type DataSeries } from "./series";
 import {
   COLORS,
   field,
   GRID_SIZE,
   isolines,
   color,
-  reference,
   scientific,
   type PlotMode,
-  type Point,
-  bounds,
 } from "./data";
 export type PlotProps = {
   dark: boolean;
-  lineStyle: LineStyle;
-  markerShape: MarkerShape;
-  markerFilled: boolean;
+  series: DataSeries[];
   mode: PlotMode;
-  points: Point[];
   log: boolean;
-  errors: boolean;
-  band: boolean;
-  comparison: boolean;
   reset: number;
   onReady: (version: string) => void;
 };
@@ -50,8 +40,7 @@ export function Plot(p: PlotProps) {
     void import("./chart-engine.js").then(({ Chart, registerables }) => {
       if (disposed || !canvas.current) return;
       Chart.register(...registerables);
-      const [ymin, ymax] = bounds(p.points, p.mode === "convergence" && p.log, p.errors || p.band);
-      const points = p.points.filter((v) => !p.log || v.y > 0);
+      const { xmin, xmax, ymin, ymax } = seriesBounds(p.mode === "convergence" ? p.series : [], p.log);
       const scientificPlugin = {
         id: "scientificExtensions",
         afterDatasetsDraw(c: ChartInstance) {
@@ -87,10 +76,11 @@ export function Plot(p: PlotProps) {
                     ctx.stroke();
                   }
             }
-          } else if (p.errors) {
-            ctx.strokeStyle = palette.primary;
+          } else {
+            for (const item of p.series.filter((item) => item.visible && item.errors)) {
+            ctx.strokeStyle = item.color;
             ctx.lineWidth = 1;
-            for (const point of points) {
+            for (const point of item.points.filter((point) => !p.log || point.y > 0)) {
               const x = sx.getPixelForValue(point.x),
                 y1 = sy.getPixelForValue(point.y + point.error),
                 y2 = sy.getPixelForValue(
@@ -106,59 +96,11 @@ export function Plot(p: PlotProps) {
               ctx.stroke();
             }
           }
+          }
           ctx.restore();
         },
       };
-      const ds =
-        p.mode === "convergence"
-          ? [
-              ...(p.band
-                ? [
-                    {
-                      data: points.map((v) => ({ x: v.x, y: v.y + v.error })),
-                      borderWidth: 0,
-                      pointRadius: 0,
-                      fill: "+1",
-                      backgroundColor: palette.band,
-                    },
-                    {
-                      data: points.map((v) => ({
-                        x: v.x,
-                        y: p.log ? Math.max(ymin, v.y - v.error) : v.y - v.error,
-                      })),
-                      borderWidth: 0,
-                      pointRadius: 0,
-                    },
-                  ]
-                : []),
-              {
-                label: "Conjugate gradient",
-                data: points,
-                borderColor: palette.primary,
-                ...markerOptions(p.markerShape, p.markerFilled, palette.primary, palette.point),
-                pointBorderColor: palette.primary,
-                pointBorderWidth: 1.6,
-                ...lineStyleOptions(p.lineStyle),
-                borderWidth: 2,
-                tension: 0.13,
-              },
-              ...(p.comparison
-                ? [
-                    {
-                      label: "Reference solver",
-                      data: reference(),
-                      borderColor: palette.secondary,
-                      borderDash: [6, 5],
-                      borderWidth: 1.8,
-                      ...markerOptions(p.markerShape, p.markerFilled, palette.secondary, palette.point),
-                      pointBorderColor: palette.secondary,
-                      pointBorderWidth: 1.6,
-                      ...lineStyleOptions(p.lineStyle),
-                    },
-                  ]
-                : []),
-            ]
-          : [];
+      const ds = p.mode === "convergence" ? seriesDatasets(p.series, p.log, ymin, palette.point) : [];
       const c = new Chart(canvas.current, {
         type: "line",
         data: { datasets: ds },
@@ -168,19 +110,19 @@ export function Plot(p: PlotProps) {
           maintainAspectRatio: false,
           animation: false,
           parsing: false,
-          normalized: true,
+          normalized: false,
           layout: { padding: { top: 12, right: 14, bottom: 6 } },
           plugins: {
             legend: { display: false },
             tooltip: {
-              filter: (item: { datasetIndex: number }) => !p.band || item.datasetIndex >= 2,
+              filter: (item: { datasetIndex: number }) => !ds[item.datasetIndex]?.uncertainty,
             },
           },
           scales: {
             x: {
               type: "linear",
-              min: p.mode === "convergence" ? (points[0]?.x ?? 0) : -3,
-              max: p.mode === "convergence" ? (points.at(-1)?.x ?? 300) : 3,
+              min: p.mode === "convergence" ? xmin : -3,
+              max: p.mode === "convergence" ? xmax : 3,
               grid: { color: palette.grid },
               border: { color: palette.border },
               ticks: { color: palette.tick, font: { size: 11 }, maxTicksLimit: 7 },
@@ -303,7 +245,7 @@ export function Plot(p: PlotProps) {
       disposed = true;
       cleanup();
     };
-  }, [p.mode, p.points, p.log, p.errors, p.band, p.comparison, p.reset, p.dark, p.lineStyle, p.markerShape, p.markerFilled]);
+  }, [p.mode, p.series, p.log, p.reset, p.dark]);
   return (
     <canvas
       ref={canvas}
