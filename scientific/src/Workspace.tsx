@@ -10,7 +10,6 @@ import {
   FileChartColumn,
   FileText,
   FolderOpen,
-  Github,
   Grid2X2,
   Layers,
   Maximize2,
@@ -217,17 +216,12 @@ export function Workspace() {
   return (
     <div className="workspace">
       <aside className="sidebar">
-        <a
-          className="brand"
-          href="https://github.com/rdaia/Chart.js"
-          target="_blank"
-          rel="noreferrer"
-        >
+        <div className="brand">
           <span className="brand-mark">∿</span>
           <span>
             scientific<span className="brand-dot">.js</span>
           </span>
-        </a>
+        </div>
         <span className="sidebar-caption">A CHART.JS SCIENTIFIC WORKSPACE</span>
         <div className="project-switch">
           <div className="project-avatar">RD</div>
@@ -290,14 +284,6 @@ export function Workspace() {
           </button>
         ))}
         <div className="sidebar-bottom">
-          <div className="fork-card">
-            <Github size={19} />
-            <strong>Built on your fork</strong>
-            <p>rdaia / Chart.js</p>
-            <a href="https://github.com/rdaia/Chart.js" target="_blank" rel="noreferrer">
-              View repository <ArrowUpRight size={13} />
-            </a>
-          </div>
           <div className="sidebar-footer">
             <span className="status-dot" /> Browser-only · no server
           </div>
@@ -338,11 +324,6 @@ export function Workspace() {
             >
               {dark ? <Sun size={16} /> : <Moon size={16} />}
             </button>
-            <a href="https://github.com/rdaia/Chart.js" target="_blank" rel="noreferrer">
-              <Github size={16} />
-              <span>rdaia/Chart.js</span>
-              <ArrowUpRight size={13} />
-            </a>
             <span className="version">v{engineVersion}</span>
           </div>
         </header>
@@ -537,7 +518,7 @@ export function Workspace() {
                   <pre>
                     {JSON.stringify(
                       {
-                        engine: "rdaia/Chart.js",
+                        engine: "Chart.js",
                         version: engineVersion,
                         type: mode,
                         ...(mode === "convergence" ? { series: series.map(({ points: rows, ...settings }) => ({ ...settings, samples: rows.length })) } : {}),
@@ -754,7 +735,7 @@ export function Workspace() {
             <DialogDescription>
               {modal === "import"
                 ? "CSV with columns x, y, error. Error is optional. No files are uploaded."
-                : "Powered by your Chart.js fork, with scientific extensions."}
+                : "Scientific plotting with logarithmic axes, uncertainty bars, and publication exports."}
             </DialogDescription>
           </DialogHeader>
           {modal === "import" ? (
@@ -830,14 +811,6 @@ export function Workspace() {
                 data. LaTeX is typeset in the workspace; exported labels use simplified Unicode
                 text.
               </p>
-              <h4>GitHub Pages deployment</h4>
-              <p>
-                A separate static target uses this same workspace without a server. See the project
-                README for deployment steps. No GitHub deployment has been made yet.
-              </p>
-              <a href="https://github.com/rdaia/Chart.js" target="_blank" rel="noreferrer">
-                Open your Chart.js fork <ArrowUpRight size={14} />
-              </a>
             </div>
           )}
         </DialogContent>
