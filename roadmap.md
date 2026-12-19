@@ -1,5 +1,7 @@
 # Current tasks
 
+- [x] Add persistent workspace color choices beside the dark-theme toggle and verify both modes.
+
 - [x] Add multiple series with independent settings, import/add/replace, visibility and removal.
 - [x] Verify shared axes, exports, and per-series behavior in tests and the browser.
 
