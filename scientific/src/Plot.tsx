@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { ChartInstance } from "./chart-engine";
 import { lineStyleOptions, type LineStyle } from "./line-style";
+import { markerOptions, type MarkerShape } from "./marker";
 import {
   COLORS,
   field,
@@ -16,6 +17,8 @@ import {
 export type PlotProps = {
   dark: boolean;
   lineStyle: LineStyle;
+  markerShape: MarkerShape;
+  markerFilled: boolean;
   mode: PlotMode;
   points: Point[];
   log: boolean;
@@ -132,7 +135,7 @@ export function Plot(p: PlotProps) {
                 label: "Conjugate gradient",
                 data: points,
                 borderColor: palette.primary,
-                backgroundColor: palette.point,
+                ...markerOptions(p.markerShape, p.markerFilled, palette.primary, palette.point),
                 pointBorderColor: palette.primary,
                 pointBorderWidth: 1.6,
                 ...lineStyleOptions(p.lineStyle),
@@ -147,7 +150,7 @@ export function Plot(p: PlotProps) {
                       borderColor: palette.secondary,
                       borderDash: [6, 5],
                       borderWidth: 1.8,
-                      backgroundColor: palette.point,
+                      ...markerOptions(p.markerShape, p.markerFilled, palette.secondary, palette.point),
                       pointBorderColor: palette.secondary,
                       pointBorderWidth: 1.6,
                       ...lineStyleOptions(p.lineStyle),
@@ -300,7 +303,7 @@ export function Plot(p: PlotProps) {
       disposed = true;
       cleanup();
     };
-  }, [p.mode, p.points, p.log, p.errors, p.band, p.comparison, p.reset, p.dark, p.lineStyle]);
+  }, [p.mode, p.points, p.log, p.errors, p.band, p.comparison, p.reset, p.dark, p.lineStyle, p.markerShape, p.markerFilled]);
   return (
     <canvas
       ref={canvas}

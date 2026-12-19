@@ -38,6 +38,10 @@ import { convergence, parseCSV, scientific, type PlotMode, type Point } from "./
 import { figureSVG, downloadBlob, exportPNG } from "./export";
 import { readDarkTheme, saveDarkTheme } from "./theme";
 import type { LineStyle } from "./line-style";
+import { MARKERS, markerSVG, type MarkerShape } from "./marker";
+function MarkerPreview({ shape, filled }: { shape: MarkerShape; filled: boolean }) {
+  return <svg className="marker-preview" viewBox="-6 -6 12 12" aria-hidden="true" dangerouslySetInnerHTML={{ __html: markerSVG(shape, filled, 0, 0, "currentColor", "var(--background)") }} />;
+}
 function MathLabel({ value }: { value: string }) {
   return (
     <span
@@ -125,6 +129,8 @@ export function Workspace() {
   }, [dark]);
   const [mode, setMode] = useState<PlotMode>("convergence"),
     [lineStyle, setLineStyle] = useState<LineStyle>("both"),
+    [markerShape, setMarkerShape] = useState<MarkerShape>("circle"),
+    [markerFilled, setMarkerFilled] = useState(false),
     [points, setPoints] = useState<Point[]>(convergence),
     [log, setLog] = useState(true),
     [errors, setErrors] = useState(true),
@@ -152,7 +158,7 @@ export function Workspace() {
     setMessage("");
   };
   const figure = () =>
-    figureSVG({ mode, lineStyle, points, log, errors, band, comparison, xLabel, yLabel, title: titles[mode] });
+    figureSVG({ mode, lineStyle, markerShape, markerFilled, points, log, errors, band, comparison, xLabel, yLabel, title: titles[mode] });
   const exportFigure = async (format: "svg" | "png") => {
     try {
       setBusy(true);
@@ -377,6 +383,8 @@ export function Workspace() {
                 <div className="canvas-wrap">
                   <Plot
                     lineStyle={lineStyle}
+                    markerShape={markerShape}
+                    markerFilled={markerFilled}
                     dark={dark}
                     mode={mode}
                     points={points}
@@ -399,12 +407,18 @@ export function Workspace() {
               {mode === "convergence" ? (
                 <div className="plot-legend">
                   <span>
-                    <i className={`legend-line style-${lineStyle}`} />
+                    <span className="series-symbol">
+                      {lineStyle !== "dots" && <i className="legend-line" />}
+                      {lineStyle !== "lines" && <MarkerPreview shape={markerShape} filled={markerFilled} />}
+                    </span>
                     Conjugate gradient
                   </span>
                   {comparison && (
                     <span>
-                      <i className={`legend-line reference style-${lineStyle}`} />
+                      <span className="series-symbol reference">
+                        {lineStyle !== "dots" && <i className="legend-line reference" />}
+                        {lineStyle !== "lines" && <MarkerPreview shape={markerShape} filled={markerFilled} />}
+                      </span>
                       Reference solver
                     </span>
                   )}
@@ -496,7 +510,7 @@ export function Workspace() {
                         engine: "rdaia/Chart.js",
                         version: engineVersion,
                         type: mode,
-                        ...(mode === "convergence" ? { lineStyle } : {}),
+                        ...(mode === "convergence" ? { lineStyle, markerShape, markerFilled } : {}),
                         scales: { y: mode === "convergence" && log ? "logarithmic" : "linear" },
                         uncertainty: { bars: errors, band },
                         labels: { x: xLabel, y: yLabel },
@@ -535,6 +549,21 @@ export function Workspace() {
                     ))}
                   </div>
                   <p className="line-style-note">Applies to both series and exports. Uncertainty is controlled separately below.</p>
+                  <h4 className="marker-heading">MARKER SHAPE</h4>
+                  <div className="marker-options" role="radiogroup" aria-label="Marker shape">
+                    {MARKERS.map(([value, label]) => (
+                      <label key={value}>
+                        <input type="radio" name="marker-shape" checked={markerShape === value} disabled={lineStyle === "lines"} onChange={() => setMarkerShape(value)} />
+                        <MarkerPreview shape={value} filled={markerFilled} />
+                        <span>{label}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <div className="setting-row">
+                    <label htmlFor="filled-markers">Filled markers</label>
+                    <Switch id="filled-markers" checked={markerFilled} onCheckedChange={setMarkerFilled} disabled={lineStyle === "lines" || markerShape === "plus" || markerShape === "cross"} />
+                  </div>
+                  {lineStyle === "lines" && <p className="line-style-note">Choose dots or lines + dots to show markers.</p>}
                 </section>
               )}
               <section>

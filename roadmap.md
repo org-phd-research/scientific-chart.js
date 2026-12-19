@@ -1,5 +1,7 @@
 # Current tasks
 
+- [x] Add and verify marker shapes and filled markers in plots and exports.
+
 - [x] Add and verify dots-only, lines-only, and combined line styles in plots and exports.
 
 - [x] Inspect rdaia/Chart.js and preserve the fork source and MIT license.
