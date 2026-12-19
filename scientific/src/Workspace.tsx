@@ -36,6 +36,7 @@ import { Switch } from "./ui/switch";
 import { Plot } from "./Plot";
 import { convergence, parseCSV, scientific, type PlotMode, type Point } from "./data";
 import { figureSVG, downloadBlob, exportPNG } from "./export";
+import { readDarkTheme, saveDarkTheme } from "./theme";
 function MathLabel({ value }: { value: string }) {
   return (
     <span
@@ -109,6 +110,14 @@ function MiniPlot({ mode }: { mode: PlotMode }) {
 }
 export function Workspace() {
   const [dark, setDark] = useState(false);
+  useEffect(() => {
+    setDark(readDarkTheme());
+  }, []);
+  const toggleTheme = () => {
+    const nextDark = !dark;
+    setDark(nextDark);
+    saveDarkTheme(nextDark);
+  };
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
     return () => document.documentElement.classList.remove("dark");
@@ -272,7 +281,7 @@ export function Workspace() {
               className="theme-toggle"
               aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
               aria-pressed={dark}
-              onClick={() => setDark((v) => !v)}
+              onClick={toggleTheme}
             >
               {dark ? <Sun size={16} /> : <Moon size={16} />}
             </button>
