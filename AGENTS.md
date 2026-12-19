@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project architecture
+- Keep TanStack Start for Lovable preview and the shared scientific workspace; the separate `scientific/` Vite target deploys the same React UI as static files, so GitHub Pages requires no server.
+- Bundle the engine from the adjacent Chart.js checkout, falling back to `vendor/chartjs/source` in Lovable; never substitute npm Chart.js. Keep source provenance and the MIT license.
+- Keep all portable additions under `scientific/` with relative internal imports and an independent package manifest; cherry-picking this directory adds no modifications to upstream Chart.js files.

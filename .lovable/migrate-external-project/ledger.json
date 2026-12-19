@@ -1,0 +1,34 @@
+{
+  "source": "https://github.com/rdaia/Chart.js",
+  "revision": "027cc91",
+  "capabilities": [
+    {
+      "capability": "Chart.js engine",
+      "source": "fork/src",
+      "outcome": "vendor source and bundle for both targets",
+      "status": "verified",
+      "next_action": "rebuild and test after upstream updates"
+    },
+    {
+      "capability": "static hosting",
+      "source": "new plotting workspace",
+      "outcome": "separate static Vite entry for GitHub Pages",
+      "status": "verified",
+      "next_action": "user enables Pages and runs workflow; live GitHub deployment not exercised"
+    },
+    {
+      "capability": "database/auth/providers",
+      "source": "inspected repository",
+      "outcome": "not applicable: chart library, no application accounts or data store",
+      "status": "not_applicable",
+      "next_action": "none"
+    },
+    {
+      "capability": "portable overlay",
+      "source": "scientific/ commit 1030c7c",
+      "outcome": "only additive scientific/ files; patch dry-run passed against fork snapshot",
+      "status": "verified",
+      "next_action": "user cherry-picks into their Chart.js checkout; future upstream API compatibility must be tested"
+    }
+  ]
+}
