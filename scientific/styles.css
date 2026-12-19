@@ -1269,3 +1269,39 @@ td:first-child {
 .settings [role="switch"][data-state="checked"] > span {
   transform: translateX(15px);
 }
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.235 0.016 155);
+  --foreground: oklch(0.92 0.009 150);
+  --primary: oklch(0.76 0.075 159);
+  --primary-foreground: oklch(0.22 0.025 155);
+  --popover: oklch(0.26 0.018 155);
+  --accent: oklch(0.29 0.027 155);
+  --muted: oklch(0.215 0.015 155);
+  --muted-foreground: oklch(0.71 0.022 155);
+  --border: oklch(0.335 0.02 155);
+  --sidebar-bg: oklch(0.205 0.018 155);
+  --page-bg: oklch(0.18 0.015 155);
+  --soft-green: oklch(0.32 0.045 155);
+  --blue-series: oklch(0.77 0.065 258);
+}
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 31px;
+  height: 31px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--background);
+  color: var(--muted-foreground);
+}
+.theme-toggle:hover {
+  background: var(--accent);
+  color: var(--primary);
+}
+.dark .workspace-dialog textarea {
+  background: var(--background);
+  color: var(--foreground);
+}

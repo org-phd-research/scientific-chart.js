@@ -13,6 +13,7 @@ import {
   bounds,
 } from "./data";
 export type PlotProps = {
+  dark: boolean;
   mode: PlotMode;
   points: Point[];
   log: boolean;
@@ -23,6 +24,17 @@ export type PlotProps = {
   onReady: (version: string) => void;
 };
 export function Plot(p: PlotProps) {
+  const palette = p.dark
+    ? {
+        primary: "#87c8a8",
+        secondary: "#9cb8df",
+        grid: "#2b3b34",
+        band: "#87c8a825",
+        tick: "#a6b8ae",
+        border: "#41564b",
+        point: "#192720",
+      }
+    : { ...COLORS, tick: "#7a867e", border: "#bcc7c0", point: "white" };
   const canvas = useRef<HTMLCanvasElement>(null),
     chart = useRef<ChartInstance | null>(null);
   const ready = useRef(p.onReady);
@@ -71,7 +83,7 @@ export function Plot(p: PlotProps) {
                   }
             }
           } else if (p.errors) {
-            ctx.strokeStyle = COLORS.primary;
+            ctx.strokeStyle = palette.primary;
             ctx.lineWidth = 1;
             for (const point of points) {
               const x = sx.getPixelForValue(point.x),
@@ -102,7 +114,7 @@ export function Plot(p: PlotProps) {
                       borderWidth: 0,
                       pointRadius: 0,
                       fill: "+1",
-                      backgroundColor: COLORS.band,
+                      backgroundColor: palette.band,
                     },
                     {
                       data: points.map((v) => ({
@@ -117,9 +129,9 @@ export function Plot(p: PlotProps) {
               {
                 label: "Conjugate gradient",
                 data: points,
-                borderColor: COLORS.primary,
-                backgroundColor: "white",
-                pointBorderColor: COLORS.primary,
+                borderColor: palette.primary,
+                backgroundColor: palette.point,
+                pointBorderColor: palette.primary,
                 pointBorderWidth: 1.6,
                 pointRadius: 3,
                 pointHoverRadius: 5,
@@ -131,7 +143,7 @@ export function Plot(p: PlotProps) {
                     {
                       label: "Reference solver",
                       data: reference(),
-                      borderColor: COLORS.secondary,
+                      borderColor: palette.secondary,
                       borderDash: [6, 5],
                       borderWidth: 1.8,
                       pointRadius: 0,
@@ -162,18 +174,18 @@ export function Plot(p: PlotProps) {
               type: "linear",
               min: p.mode === "convergence" ? (points[0]?.x ?? 0) : -3,
               max: p.mode === "convergence" ? (points.at(-1)?.x ?? 300) : 3,
-              grid: { color: COLORS.grid },
-              border: { color: "#bcc7c0" },
-              ticks: { color: "#7a867e", font: { size: 11 }, maxTicksLimit: 7 },
+              grid: { color: palette.grid },
+              border: { color: palette.border },
+              ticks: { color: palette.tick, font: { size: 11 }, maxTicksLimit: 7 },
             },
             y: {
               type: p.mode === "convergence" && p.log ? "logarithmic" : "linear",
               min: p.mode === "convergence" ? ymin : -3,
               max: p.mode === "convergence" ? ymax : 3,
-              grid: { color: COLORS.grid },
+              grid: { color: palette.grid },
               border: { display: false },
               ticks: {
-                color: "#7a867e",
+                color: palette.tick,
                 font: { size: 11 },
                 callback: (v: number) => (p.mode === "convergence" && p.log ? scientific(v) : v),
                 maxTicksLimit: 8,
@@ -284,7 +296,7 @@ export function Plot(p: PlotProps) {
       disposed = true;
       cleanup();
     };
-  }, [p.mode, p.points, p.log, p.errors, p.band, p.comparison, p.reset]);
+  }, [p.mode, p.points, p.log, p.errors, p.band, p.comparison, p.reset, p.dark]);
   return (
     <canvas
       ref={canvas}

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Activity,
   ArrowUpRight,
@@ -15,6 +15,8 @@ import {
   Grid2X2,
   Layers,
   Maximize2,
+  Moon,
+  Sun,
   Plus,
   RotateCcw,
   Settings2,
@@ -106,6 +108,11 @@ function MiniPlot({ mode }: { mode: PlotMode }) {
   );
 }
 export function Workspace() {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+    return () => document.documentElement.classList.remove("dark");
+  }, [dark]);
   const [mode, setMode] = useState<PlotMode>("convergence"),
     [points, setPoints] = useState<Point[]>(convergence),
     [log, setLog] = useState(true),
@@ -261,6 +268,14 @@ export function Workspace() {
             <span>Scientific plots</span>
           </div>
           <div className="topbar-right">
+            <button
+              className="theme-toggle"
+              aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+              aria-pressed={dark}
+              onClick={() => setDark((v) => !v)}
+            >
+              {dark ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
             <a href="https://github.com/rdaia/Chart.js" target="_blank" rel="noreferrer">
               <Github size={16} />
               <span>rdaia/Chart.js</span>
@@ -350,6 +365,7 @@ export function Workspace() {
                 </div>
                 <div className="canvas-wrap">
                   <Plot
+                    dark={dark}
                     mode={mode}
                     points={points}
                     log={log}
