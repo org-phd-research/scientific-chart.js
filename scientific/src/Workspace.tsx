@@ -18,6 +18,7 @@ import {
   Plus,
   RotateCcw,
   Settings2,
+  Trash2,
   Upload,
   X,
 } from "lucide-react";
@@ -550,6 +551,11 @@ export function Workspace() {
                     ))}
                   </div>
                   <button className="button secondary add-series" onClick={() => { setImportMode("add"); setImportName(""); setMessage(""); setModal("import"); }}><Plus size={14} />Add series</button>
+                  <button className="button secondary delete-series" disabled={series.length === 1} title={`Delete ${active.name}`} onClick={() => {
+                    const remaining = series.filter((item) => item.id !== active.id);
+                    if (remaining.length) { setSeries(remaining); setActiveId(remaining[0]!.id); }
+                  }}><Trash2 size={14} />Delete selected series</button>
+                  {series.length === 1 && <p className="line-style-note">Keep at least one series. Add another series before deleting this one.</p>}
                   <label className="input-label" htmlFor="series-name">Series name</label>
                   <input id="series-name" value={active.name} onChange={(e) => editActive({ name: e.target.value })} />
                   <div className="setting-row">
@@ -560,10 +566,6 @@ export function Workspace() {
                     <label htmlFor="series-visible">Show series</label>
                     <Switch id="series-visible" checked={active.visible} onCheckedChange={(v) => editActive({ visible: v })} />
                   </div>
-                  <button className="remove-series" disabled={series.length === 1} onClick={() => {
-                    const remaining = series.filter((item) => item.id !== active.id);
-                    if (remaining.length) { setSeries(remaining); setActiveId(remaining[0]!.id); }
-                  }}>Remove selected series</button>
                   <h4 className="marker-heading">LINE STYLE · SELECTED SERIES</h4>
                   <div className="line-style-options" role="radiogroup" aria-label="Line plot style">
                     {([
