@@ -7,7 +7,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Scientific plots with logarithmic axes, uncertainty bars, heatmaps, contours and publication figure export, powered by the rdaia Chart.js fork.",
+          "Scientific plots with logarithmic axes, uncertainty bars, heatmaps, contours and publication figure export.",
       },
       { property: "og:title", content: "Scientific.js — Scientific plotting workspace" },
       {

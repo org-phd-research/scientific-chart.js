@@ -82,10 +82,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Scientific.js" },
-      { name: "description", content: "Scientific plotting with the rdaia Chart.js fork." },
+      { name: "description", content: "Scientific plots, uncertainty bars, heatmaps, and publication exports." },
       { name: "author", content: "Radu Daia" },
       { property: "og:title", content: "Scientific.js" },
-      { property: "og:description", content: "Scientific plotting with the rdaia Chart.js fork." },
+      { property: "og:description", content: "Scientific plots, uncertainty bars, heatmaps, and publication exports." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       
